@@ -12,8 +12,8 @@ RDEPENDS_${PN}_remove_morty = "bash"
 
 SRC_URI = "${CMF_GITHUB_ROOT}/WebconfigFramework;protocol=https;nobranch=1"
 
-SRCREV = "fc788e8ec5a2273c5b0af7800c56d4e822976da8"
-PV = "1.1.0"
+SRCREV = "e30cb2c1cb4203f3b445e5c074d6a589587d03ea"
+PV = "2.1.0"
 
 S = "${WORKDIR}/git"
 
