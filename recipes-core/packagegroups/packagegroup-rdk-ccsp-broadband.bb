@@ -51,8 +51,8 @@ RDEPENDS:packagegroup-rdk-ccsp-broadband = "\
     ${@bb.utils.contains("DISTRO_FEATURES", "webui_php", "ccsp-webui-csrf", "", d)} \
     ${@bb.utils.contains("DISTRO_FEATURES", "bci", "ccsp-webui-csrf", "", d)} \
     ${@bb.utils.contains("DISTRO_FEATURES", "bridgeUtilsBin", "hal-bridgeutil", "", d)} \
-    wei \
     ccsp-xconf \
+    wei \
     hal-cm \
     hal-dhcpv4c \
     hal-ethsw \
@@ -71,7 +71,7 @@ RDEPENDS:packagegroup-rdk-ccsp-broadband = "\
     chrony \
     ${@bb.utils.contains("DISTRO_FEATURES", "gtestapp", "rdkbgmock", "", d)} \
     webconfig-framework \
-	${@bb.utils.contains("DISTRO_FEATURES", "enable_rdkscheduler", "rdk-scheduler", "", d)} \
+    ${@bb.utils.contains("DISTRO_FEATURES", "enable_rdkscheduler", "rdk-scheduler", "", d)} \
     ${@bb.utils.contains("DISTRO_FEATURES", "wifimotion", "wifimotion", "", d)} \
     \
 "

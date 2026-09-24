@@ -4,7 +4,7 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 SRC_URI = "git://github.com/rdkcentral/remote_debugger.git;protocol=git;nobranch=1"
 
 # Release version - 1.3.7
-# 14 May 2026
+# 29 Sep 2026
 SRCREV = "884d4329164d37dbfbb84808836b4d3482720d2f"
 PV = "1.3.7"
 S = "${UNPACKDIR}/${PN}-${PV}"
@@ -12,11 +12,16 @@ inherit autotools pkgconfig coverity systemd syslog-ng-config-gen breakpad-logma
 DEPENDS = "cjson rdk-logger trower-base64 msgpack-c webconfig-framework rbus libsyswrapper"
 RDEPENDS:${PN}:append = " bash"
 RDEPENDS:${PN}:remove_morty = "bash"
+DEPENDS:append = " ${@bb.utils.contains('DISTRO_FEATURES', 'Disable_OTEL', '', 'opentelemetry-cpp', d)}"
+RDEPENDS:${PN}:append = " ${@bb.utils.contains('DISTRO_FEATURES', 'Disable_OTEL', '', 'rdk-otel-collector', d)}"
 INCLUDE_DIRS = " \
     -I${STAGING_INCDIR} \
     -I${STAGING_INCDIR}/trower-base64 \
     -I${STAGING_INCDIR}/rbus \
     "
+
+EXTRA_OECONF:append = " ${@bb.utils.contains('DISTRO_FEATURES', 'Disable_OTEL', '', '--enable-rdk-otlp', d)}"
+
 SYSLOG-NG_FILTER = "remote-debugger"
 SYSLOG-NG_SERVICE_remote-debugger = "remote-debugger.service"
 SYSLOG-NG_DESTINATION_remote-debugger = "remote-debugger.log"

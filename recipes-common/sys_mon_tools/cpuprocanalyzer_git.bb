@@ -2,10 +2,11 @@ DESCRIPTION = "CPU Proc Analyzer"
 LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=175792518e4ac015ab6696d16c4f607e"
 
-SRCREV = "${AUTOREV}"
-SRC_URI = "${CMF_GIT_ROOT}/rdk/components/generic/cpuprocanalyzer;protocol=${CMF_GIT_PROTOCOL};branch=${CMF_GIT_BRANCH};name=cpuprocanalyzer" 
+SRC_URI = "${CMF_GITHUB_ROOT}/cpuprocanalyzer;protocol=https;nobranch=1"
+
+SRCREV = "718897fdd0f89f1f50271e2ca6226507739ca461"
+PV = "1.0.0"
 S = "${UNPACKDIR}/${PN}-${PV}"
-PV = "${RDK_RELEASE}+git${SRCPV}"
 
 DEPENDS = "rdk-logger cimplog"
 RDEPENDS:${PN} = "rdk-logger"
