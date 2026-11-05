@@ -12,7 +12,7 @@ DEPENDS = "rdk-logger"
 CFLAGS_append = " -Wall -Werror"
 CXXFLAGS_append = " -Wall -Werror"
 
-SRCREV_libsyswrapper = "69fab9ab4403b7cda68af1d6a095b2cf5749c84f"
+SRCREV_libsyswrapper = "402da63c73a6660fff5e2b2f04d7566fd3a3dd60"
 #SRCREV_libsyswrapper = "${@bb.utils.contains('DISTRO_FEATURES', 'oldsyswrapper', 'de0d67d81488c68baf2ab3f91f8a054e153d3b96', '${AUTOREV}', d)}"
 SRCREV_FORMAT = "libsyswrapper"
 
