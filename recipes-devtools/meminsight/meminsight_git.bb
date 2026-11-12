@@ -20,8 +20,8 @@ SRC_URI:append = " file://meminsight-runner.service \
                    file://package.json \
                    "
 
-SRCREV = "2a9208919ca349e91fc7d828063150331cd2b220"
-PV = "2.1.2"
+SRCREV = "2cad803fbc508ed568d9474ed4c5f4d956228cf8"
+PV = "2.1.3"
 S = "${UNPACKDIR}/${PN}-${PV}"
 
 PACKAGE_ARCH = "${MACHINE_ARCH}"
@@ -30,9 +30,8 @@ inherit autotools systemd
 
 CFLAGS:append:broadband = ' -DDEVICE_INTERFACE_KEY=\\"ARM_INTERFACE\\" -DDEFAULT_OUT_DIR=\\"/nvram/meminsight\\"'
 
-PACKAGECONFIG ??= "cjson http-upload"
+PACKAGECONFIG ??= "cjson"
 PACKAGECONFIG[cjson] = "--enable-cjson,--disable-cjson"
-PACKAGECONFIG[http-upload] = "--enable-http-upload,--disable-http-upload"
 
 EXTRA_OECONF += "${@bb.utils.contains('PACKAGECONFIG', 'cjson', '--enable-cjson', '--disable-cjson', d)}"
 RDEPENDS:${PN} += "${@bb.utils.contains('PACKAGECONFIG', 'cjson', 'cjson', '', d)}"

@@ -21,13 +21,14 @@
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
 SCRIPT_NAME="upload_MemReports.sh"
-CONFIGSTORE_PATH=""
+CONFIGSTORE_PATH="/tmp/.meminsight_configstore"
 UPLOAD_TRIGGER_PATH="/tmp/.meminsight_upload"
 LOCK_DIR="/tmp/.meminsight_upload.lock"
 LOG_TAG="[MemInsight-Upload]"
 LOG_FILE="/rdklogs/logs/meminsight_upload.log"
 RDK_LOGGER_PATH="/rdklogger"
 MEMINSIGHT_INPROGRESS_FILE="/tmp/.meminsight_inprogress"
+MIN_UPLOAD_INTERVAL=300
 
 # Source RDK utilities: provides getWanInterfaceName (reads /etc/waninfo.sh internally)
 if [ -f /lib/rdk/utils.sh ]; then
@@ -55,11 +56,12 @@ fi
 RUN_ID=""
 UPLOAD_ENABLED=false
 UPLOAD_INTERVAL=0
+UPLOAD_URL=""
+OUTPUT_FORMAT="CSV"
+RUN_ITERATIONS=0
+RUN_UPTIME="0"
 OUTPUT_DIR="/tmp/meminsight/"
 STAGING_DIR=""
-MARKER_RUN_ID=""
-MARKER_UPLOAD_ENABLED=""
-MARKER_UPLOAD_INTERVAL=""
 
 ##############################################################################
 # Utilities
@@ -134,62 +136,54 @@ get_mac_address() {
 ##############################################################################
 # Configuration
 ##############################################################################
-
-# Read the upload handoff marker. It contains only upload-specific settings
-# plus the path needed to locate the persistent configstore.
-load_upload_marker() {
-    CONFIGSTORE_PATH=""
-    MARKER_RUN_ID=""
-    MARKER_UPLOAD_ENABLED=""
-    MARKER_UPLOAD_INTERVAL=""
-
-    [ -s "$UPLOAD_TRIGGER_PATH" ] || return 1
-
-    while IFS='=' read -r key value; do
-        case "$key" in
-            CONFIGSTORE_PATH) CONFIGSTORE_PATH="$value" ;;
-            RUN_ID)           MARKER_RUN_ID="$value" ;;
-            UPLOAD_ENABLED)   MARKER_UPLOAD_ENABLED="$value" ;;
-            UPLOAD_INTERVAL)  MARKER_UPLOAD_INTERVAL="$value" ;;
-        esac
-    done < "$UPLOAD_TRIGGER_PATH"
-
-    return 0
-}
-
-# Load persistent state from the configured output directory. Upload settings
-# are intentionally not read from this file; they come from the marker.
 load_configstore() {
     RUN_ID=""
     UPLOAD_ENABLED=false
     UPLOAD_INTERVAL=0
+    UPLOAD_URL=""
+    OUTPUT_FORMAT="CSV"
+    RUN_ITERATIONS=0
+    RUN_UPTIME="0"
     OUTPUT_DIR="/tmp/meminsight/"
 
-    if ! load_upload_marker; then
-        log "Upload handoff marker not found; refusing to load upload configuration."
-        return 1
-    fi
-
-    if [ -z "$CONFIGSTORE_PATH" ] || [ ! -f "$CONFIGSTORE_PATH" ]; then
-        log "Configstore not found at $CONFIGSTORE_PATH; using built-in defaults."
+    if [ ! -f "$UPLOAD_TRIGGER_PATH" ]; then
+        log "Upload handoff marker not found at $UPLOAD_TRIGGER_PATH; using built-in defaults."
         return 1
     fi
 
     while IFS='=' read -r key value; do
         case "$key" in \#*|'') continue ;; esac
         case "$key" in
+            CONFIGSTORE_PATH) [ -n "$value" ] && CONFIGSTORE_PATH="$value" ;;
+            RUN_ID)           RUN_ID="$value" ;;
+            UPLOAD_ENABLED)   case "$value" in 1|[Tt][Rr][Uu][Ee]) UPLOAD_ENABLED=true ;; *) UPLOAD_ENABLED=false ;; esac ;;
+            UPLOAD_INTERVAL)  UPLOAD_INTERVAL="$value" ;;
+        esac
+    done < "$UPLOAD_TRIGGER_PATH"
+
+    log "Upload handoff loaded: RUN_ID=$RUN_ID UPLOAD_ENABLED=$UPLOAD_ENABLED UPLOAD_INTERVAL=${UPLOAD_INTERVAL}s CONFIGSTORE_PATH=$CONFIGSTORE_PATH"
+
+    if [ ! -f "$CONFIGSTORE_PATH" ]; then
+        log "Configstore not found at $CONFIGSTORE_PATH; using built-in defaults."
+        return 1
+    fi
+    
+    while IFS='=' read -r key value; do
+        case "$key" in \#*|'') continue ;; esac
+        case "$key" in
             RUN_ID)          RUN_ID="$value" ;;
             OUTPUT_DIR)      OUTPUT_DIR="$value" ;;
+            UPLOAD_ENABLED)  [ "$value" = "1" ] && UPLOAD_ENABLED=true || UPLOAD_ENABLED=false ;;
+            UPLOAD_URL)      UPLOAD_URL="$value" ;;
+            OUTPUT_FORMAT)   OUTPUT_FORMAT="$value" ;;
+            OUTPUT_DIR)      [ -n "$value" ] && OUTPUT_DIR="$value" ;;
+            RUN_ITERATIONS)  RUN_ITERATIONS="$value" ;;
+            UPTIME)          RUN_UPTIME="$value" ;;
+            UPLOAD_INTERVAL) case "$value" in ''|0|*[!0-9]*) ;; *) UPLOAD_INTERVAL="$value" ;; esac ;;
         esac
     done < "$CONFIGSTORE_PATH"
 
-    # Upload-specific values come only from the marker. Persistent values,
-    # including OUTPUT_DIR, come from the configured-directory configstore.
-    [ -n "$MARKER_RUN_ID" ] && RUN_ID="$MARKER_RUN_ID"
-    [ "$MARKER_UPLOAD_ENABLED" = "1" ] && UPLOAD_ENABLED=true
-    [ -n "$MARKER_UPLOAD_INTERVAL" ] && UPLOAD_INTERVAL="$MARKER_UPLOAD_INTERVAL"
-
-    log "Configstore loaded: RUN_ID=$RUN_ID UPLOAD_ENABLED=$UPLOAD_ENABLED UPLOAD_INTERVAL=${UPLOAD_INTERVAL}s OUTPUT_DIR=$OUTPUT_DIR"
+    log "Configstore loaded: RUN_ID=$RUN_ID UPLOAD_ENABLED=$UPLOAD_ENABLED OUTPUT_DIR=$OUTPUT_DIR OUTPUT_FORMAT=$OUTPUT_FORMAT RUN_ITERATIONS=$RUN_ITERATIONS UPLOAD_INTERVAL=${UPLOAD_INTERVAL}s UPLOAD_URL=${UPLOAD_URL:-<empty>}"
     return 0
 }
 
@@ -240,7 +234,12 @@ get_highest_iteration() {
 #
 # Returns: newline-separated list of absolute paths, or empty string
 build_upload_set() {
-    all_files="$(find "$OUTPUT_DIR" -maxdepth 1 -type f \( -name '*.csv' -o -name '*.json' \) 2>/dev/null)"
+    case "$(echo "$OUTPUT_FORMAT" | tr '[:lower:]' '[:upper:]')" in
+        CSV)  report_pattern="*.csv" ;;
+        JSON|T2) report_pattern="*.json" ;;
+        *) report_pattern="*.csv" ;;
+    esac
+    all_files="$(find "$OUTPUT_DIR" -maxdepth 1 -type f -name "$report_pattern" 2>/dev/null)"
     [ -z "$all_files" ] && return 0
 
     if is_capture_in_progress; then
@@ -273,21 +272,17 @@ build_upload_set() {
 perform_upload() {
     file="$1"
     url="$2"
-
     if [ -z "$url" ]; then
         log "Upload URL not configured; archive kept locally."
         return 1
     fi
-
     filename="$(basename "$file")"
     log "Uploading $filename → $url"
-
     # Bind to WAN interface — getWanInterfaceName sourced from /lib/rdk/utils.sh.
     # Refreshed per upload in case interface changes, same as uploadRDKBLogs.sh.
     WAN_INTERFACE="$(getWanInterfaceName 2>/dev/null)"
     wan_opt=""
     [ -n "$WAN_INTERFACE" ] && wan_opt="--interface $WAN_INTERFACE"
-
     # Force IPv4 if no global IPv6 address on WAN interface.
     # Mirrors the addr_type logic in uploadRDKBLogs.sh HttpLogUpload().
     addr_type=""
@@ -303,79 +298,194 @@ perform_upload() {
     else
         [ "x$(ifconfig "$WAN_INTERFACE" 2>/dev/null | grep inet6 | grep -i Global)" != "x" ] || addr_type="-4"
     fi
-
     FQDN="$(echo "$url" | awk -F/ '{print $3}')"
-
     # HTTP_CODE: global file path written by exec_curl_mtls() via "> $HTTP_CODE" redirect.
     # Must be set before calling exec_curl_mtls() — the function references it as a global.
     # OutputFile: receives the response body (presigned S3 URL) via -o in CURL_ARGS.
     # Matches the HTTP_CODE + OutputFile='/tmp/httpresult.txt' pattern in uploadRDKBLogs.sh.
     HTTP_CODE="/tmp/.meminsight_curlcode_$$.txt"
     OutputFile="/tmp/.meminsight_curlresp_$$.txt"
-
     log "Step 1: POST filename=$filename to $url (WAN=$WAN_INTERFACE addr=$addr_type)"
     log "Step 1: mTLS cert details → /rdklogs/logs/Curlmtlslog.txt.0"
-
     # ── Step 1: POST via exec_curl_mtls() with device P12 cert ───────────────
     # CURL_ARGS matches useDirectRequest() in uploadRDKBLogs.sh:
     #   -w '%{http_code}\n'  → http_code written to stdout, redirected to HTTP_CODE
     #   -o "$OutputFile"     → response body (presigned S3 URL) written to OutputFile
     CURL_ARGS="--tlsv1.2 -w '%{http_code}\n' -d \"filename=$filename\" -o \"$OutputFile\" $wan_opt $addr_type $CERT_STATUS --connect-timeout 30 -m 30 \"$url\""
-
     ret=$(exec_curl_mtls "$CURL_ARGS" "MemInsightUL" "$FQDN")
-
     http_code=0
     [ -f "$HTTP_CODE" ] && http_code="$(awk '{print $1}' "$HTTP_CODE")"
     log "Step 1: exec_curl_mtls TLSRet=$ret http_code=$http_code"
-
     if [ "$http_code" != "200" ] && [ "$http_code" != "302" ]; then
         log "Step 1 FAILED (HTTP $http_code); could not obtain presigned URL."
         rm -f "$HTTP_CODE" "$OutputFile"
         return 1
     fi
-
     log "Step 1 succeeded (HTTP $http_code); reading presigned URL from server response."
-
     # Read presigned URL — matches Key=$(awk -F\" '{print $0}' $OutputFile) in uploadRDKBLogs.sh.
     presigned_url="$(awk '{print $0}' "$OutputFile" 2>/dev/null)"
     rm -f "$OutputFile"
-
     if [ -z "$presigned_url" ]; then
         log "Step 1: server returned empty presigned URL."
         rm -f "$HTTP_CODE"
         return 1
     fi
-
     # Force https if http — RDKB-13142, same fix as uploadRDKBLogs.sh.
     if echo "$presigned_url" | tr '[:upper:]' '[:lower:]' | grep -q 'http://'; then
         log "Step 2: presigned URL uses http; forcing https (RDKB-13142)"
         presigned_url="$(echo "$presigned_url" | sed -e 's#http://#https://#g' -e 's#:80/#:443/#')"
     fi
-
     presigned_url_log="$(echo "$presigned_url" | sed 's/\.tgz?.*/\.tgz?<Hidden_Credentials>/g')"
     log "Step 1: presigned URL = $presigned_url_log"
-
     # ── Step 2: PUT archive to presigned S3 URL ───────────────────────────────
     # Direct eval — no device cert needed; AWS credentials are embedded in the URL.
     # Matches the 200-case CURL_CMD + "eval $CURL_CMD > $HTTP_CODE" in uploadRDKBLogs.sh.
     log "Step 2: PUT $filename → $presigned_url_log"
-
     CURL_CMD="nice -n 20 curl --tlsv1.2 -w '%{http_code}\n' -T \"$file\" -o /dev/null $wan_opt $addr_type $CERT_STATUS --connect-timeout 30 -m 30 \"$presigned_url\""
     eval $CURL_CMD > "$HTTP_CODE" 2>>"$LOG_FILE"
     curl_ret=$?
-
     http_code=0
     [ -f "$HTTP_CODE" ] && http_code="$(awk '{print $0}' "$HTTP_CODE")"
     rm -f "$HTTP_CODE"
-
     log "Step 2: curl exit=$curl_ret http_code=$http_code"
-
     case "$http_code" in
         200|302) log "Step 2 succeeded (HTTP $http_code); upload complete."; return 0 ;;
         *)       log "Step 2 FAILED (HTTP $http_code); PUT to presigned URL failed."; return 1 ;;
     esac
 }
 
+# Select the device certificate and passphrase file for T2 uploads.
+# Prefers the dynamic xPKI cert, falling back to the static one.
+# Sets globals: T2_CERT_PATH, T2_PASS_FILE
+# Returns: 0 when a certificate was found, 1 otherwise
+resolve_device_cert() {
+    T2_CERT_PATH=""
+    T2_PASS_FILE=""
+    for candidate in \
+        "/opt/certs/devicecert_1.pk12:/tmp/.cfgDynamicxpki" \
+        "/opt/certs/devicecert_2.pk12:/tmp/.cfgDynamicxpki" \
+        "/nvram/certs/devicecert_1.pk12:/tmp/.cfgDynamicxpki" \
+        "/nvram/certs/devicecert_2.pk12:/tmp/.cfgDynamicxpki" \
+        "/etc/ssl/certs/staticXpkiCrt.pk12:/tmp/.cfgStaticxpki"
+    do
+        cert="${candidate%%:*}"
+        pass="${candidate##*:}"
+        if [ -f "$cert" ]; then
+            T2_CERT_PATH="$cert"
+            T2_PASS_FILE="$pass"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# POST a single .t2.json report to the T2 endpoint using the mTLS pattern
+# from meminsight's mi_upload_t2_files(): the cert passphrase is piped into
+# curl via --config /dev/stdin so it never appears in the process table.
+# Returns: 0 on HTTP 200/302, 1 otherwise
+upload_t2_report() {
+    report="$1"
+
+    filename="$(basename "$report")"
+    err_out="/tmp/.meminsight_t2err_$$.txt"
+
+    http_code="$(/usr/bin/GetConfigFile "$T2_PASS_FILE" stdout 2>/dev/null |
+        awk '{print "--pass " $0}' |
+        curl --cert-type P12 --cert "$T2_CERT_PATH" --config /dev/stdin \
+            --tlsv1.2 -H "Content-type: application/json" \
+            -X POST -d @"$report" "$UPLOAD_URL" \
+            $CERT_STATUS --connect-timeout 30 -m 30 \
+            -w '%{http_code}' -s -o /dev/null 2>"$err_out")"
+
+    case "$http_code" in
+        200|302)
+            log "Upload: $filename -> HTTP $http_code"
+            rm -f "$err_out"
+            return 0
+            ;;
+    esac
+
+    log "Upload: $filename -> HTTP ${http_code:-0}; retaining for retry."
+    [ -s "$err_out" ] && log "Upload: curl stderr: $(head -n 1 "$err_out")"
+    rm -f "$err_out"
+    return 1
+}
+
+# Upload each eligible .t2.json report individually, deleting the ones the
+# server accepts. Mirrors meminsight's per-file T2 upload behaviour.
+# Parameters: $1 - newline-separated list of report paths
+# Returns: 0 if every file uploaded, 1 if any failed or upload was not possible
+process_t2_report() {
+    files="$1"
+
+    if [ -z "$UPLOAD_URL" ]; then
+        log "WARNING: OUTPUT_FORMAT=$OUTPUT_FORMAT has no UPLOAD_URL; skipping upload."
+        return 1
+    fi
+
+    # Reject characters that could break shell quoting in the curl invocation.
+    if printf '%s' "$UPLOAD_URL" | grep -q '[]["`$\\'"'"']'; then
+        log "Invalid characters in upload URL; skipping upload."
+        return 1
+    fi
+
+    if ! resolve_device_cert; then
+        log "No device certificate available; skipping upload."
+        return 1
+    fi
+
+    log "Upload: using cert $T2_CERT_PATH (pass via $T2_PASS_FILE) -> $UPLOAD_URL"
+
+    uploaded=0
+    found=0
+    for report in $files; do
+        [ -r "$report" ] || continue
+        found=$((found + 1))
+        if upload_t2_report "$report"; then
+            uploaded=$((uploaded + 1))
+            rm -f "$report"
+        fi
+    done
+
+    log "Upload: $uploaded/$found file(s) uploaded to $UPLOAD_URL"
+    [ "$found" -gt 0 ] && [ "$uploaded" -eq "$found" ]
+}
+
+# Enforce the five-minute floor and the configured upload window.
+upload_window_open() {
+    case "$UPLOAD_INTERVAL" in
+        ''|*[!0-9]*) UPLOAD_INTERVAL=0 ;;
+    esac
+    # Guard against MIN_UPLOAD_INTERVAL being clobbered by sourced device files.
+    case "$MIN_UPLOAD_INTERVAL" in
+        ''|*[!0-9]*) MIN_UPLOAD_INTERVAL=300 ;;
+    esac
+    if [ "$UPLOAD_INTERVAL" -lt "$MIN_UPLOAD_INTERVAL" ]; then
+        log "Upload interval ${UPLOAD_INTERVAL}s is below the minimum; defaulting to ${MIN_UPLOAD_INTERVAL}s."
+        UPLOAD_INTERVAL="$MIN_UPLOAD_INTERVAL"
+    fi
+
+    case "$RUN_ITERATIONS" in
+        ''|*[!0-9]*) RUN_ITERATIONS=0 ;;
+    esac
+    stop_seconds=$((UPLOAD_INTERVAL * RUN_ITERATIONS))
+    run_start="${RUN_UPTIME%%.*}"
+    case "$run_start" in ''|*[!0-9]*) run_start=0 ;; esac
+    current_uptime="$(awk '{print int($1)}' /proc/uptime 2>/dev/null || echo 0)"
+    case "$current_uptime" in ''|*[!0-9]*) current_uptime=0 ;; esac
+    elapsed=$((current_uptime - run_start))
+
+    # Belt-and-suspenders: guarantee numeric operands even if the above ever yields empty.
+    case "$stop_seconds" in ''|*[!0-9-]*) stop_seconds=0 ;; esac
+    case "$elapsed" in ''|*[!0-9-]*) elapsed=0 ;; esac
+
+    log "Upload window: elapsed=${elapsed}s boundary=${stop_seconds}s (interval=${UPLOAD_INTERVAL}s iterations=${RUN_ITERATIONS})."
+    if [ "$stop_seconds" -gt 0 ] && [ "$elapsed" -gt "$stop_seconds" ]; then
+        log "Upload window closed; skipping upload cycle."
+        return 1
+    fi
+    return 0
+}
 ##############################################################################
 # Per-cycle orchestration
 ##############################################################################
@@ -433,6 +543,21 @@ upload_cycle() {
         fi
     fi
 
+    # ── T2 uploads post each report directly; no archive or staging ──────────
+    case "$(echo "$OUTPUT_FORMAT" | tr '[:lower:]' '[:upper:]')" in
+        JSON|T2)
+            if process_t2_report "$selected_files"; then
+                log "Upload successful; uploaded reports removed from $OUTPUT_DIR."
+            else
+                log "Upload incomplete; remaining reports retained in $OUTPUT_DIR for retry."
+                if ! $meminsight_running; then
+                    log "Leftover reports (not uploaded):$(build_upload_set)"
+                fi
+            fi
+            $meminsight_running && return 0 || return 1
+            ;;
+    esac
+
     # ── Ensure staging directory exists ──────────────────────────────────────
     if ! mkdir -p "$STAGING_DIR" 2>/dev/null; then
         log "ERROR: Cannot create staging directory $STAGING_DIR"
@@ -472,7 +597,17 @@ upload_cycle() {
     fi
 
     # ── Upload ────────────────────────────────────────────────────────────────
-    if perform_upload "$archive_path" "${URL:-}"; then
+    upload_success=false
+    case "$(echo "$OUTPUT_FORMAT" | tr '[:lower:]' '[:upper:]')" in
+        CSV)
+            perform_upload "$archive_path" "$HTTP_UPLOAD_LINK" && upload_success=true
+            ;;
+        *)
+            log "WARNING: Unsupported OUTPUT_FORMAT=$OUTPUT_FORMAT; retaining reports."
+            ;;
+    esac
+
+    if $upload_success; then
         rm -f "$archive_path"
         for f in $selected_files; do rm -f "$f"; done
         log "Upload successful; archive and source reports removed from $OUTPUT_DIR."
@@ -513,7 +648,14 @@ configstore_hash() {
 # script exits cleanly, removing the upload trigger file to prevent the systemd
 # path unit from immediately re-triggering.
 main() {
+    if [ ! -e "$UPLOAD_TRIGGER_PATH" ]; then
+        log "Upload trigger not found at $UPLOAD_TRIGGER_PATH; upload is disabled."
+        exit 0
+    fi
+
+    log "Upload trigger detected at $UPLOAD_TRIGGER_PATH."
     acquire_lock
+    
     if ! load_configstore; then
         log "Upload handoff/configstore could not be loaded; exiting."
         cleanup_upload_trigger
@@ -521,15 +663,15 @@ main() {
     fi
 
     if ! $UPLOAD_ENABLED; then
-        log "Upload is not enabled in upload handoff; exiting."
+        log "Upload not enabled per handoff; exiting."
         cleanup_upload_trigger
         exit 0
     fi
 
-    if [ "$UPLOAD_INTERVAL" -eq 0 ]; then
-        UPLOAD_INTERVAL=900
-        log "No upload interval configured; defaulting to 900 seconds."
-    fi
+    upload_window_open || {
+        cleanup_upload_trigger
+        exit 0
+    }
 
     # Strip trailing slash before appending _staging suffix
     STAGING_DIR="${OUTPUT_DIR%/}_staging"
@@ -538,29 +680,37 @@ main() {
     # writes a new RUN_ID (or changed OUTPUT_DIR / interval) while we sleep.
     last_hash="$(configstore_hash)"
 
-    log "Upload service started: interval=${UPLOAD_INTERVAL}s output=$OUTPUT_DIR staging=$STAGING_DIR hash=$last_hash"
+    if upload_window_open; then
+        log "Upload service started: interval=${UPLOAD_INTERVAL}s output=$OUTPUT_DIR staging=$STAGING_DIR hash=$last_hash"
 
-    while true; do
-        log "Sleeping ${UPLOAD_INTERVAL}s until next upload cycle..."
-        sleep "$UPLOAD_INTERVAL"
+        while true; do
+            log "Sleeping ${UPLOAD_INTERVAL}s until next upload cycle..."
+            sleep "$UPLOAD_INTERVAL"
 
-        # ── Configstore change detection ──────────────────────────────────────
-        # Meminsight may have crashed and restarted with a new RUN_ID, a
-        # different OUTPUT_DIR, or a different interval since we last slept.
-        # Reload whenever the file content has changed.
-        current_hash="$(configstore_hash)"
-        if [ -n "$current_hash" ] && [ "$current_hash" != "$last_hash" ]; then
-            log "Configstore changed (hash $last_hash → $current_hash); reloading."
-            load_configstore
-            last_hash="$current_hash"
-            # Recompute derived values that depend on OUTPUT_DIR / UPLOAD_INTERVAL.
-            [ "$UPLOAD_INTERVAL" -eq 0 ] && UPLOAD_INTERVAL=900
-            STAGING_DIR="${OUTPUT_DIR%/}_staging"
-            log "Config reloaded: interval=${UPLOAD_INTERVAL}s output=$OUTPUT_DIR staging=$STAGING_DIR"
-        fi
+            # ── Configstore change detection ──────────────────────────────────
+            # Meminsight may have crashed and restarted with a new RUN_ID, a
+            # different OUTPUT_DIR, or a different interval since we last slept.
+            # Reload whenever the file content has changed.
+            current_hash="$(configstore_hash)"
+            if [ -n "$current_hash" ] && [ "$current_hash" != "$last_hash" ]; then
+                log "Configstore changed (hash $last_hash → $current_hash); reloading."
+                load_configstore
+                last_hash="$(configstore_hash)"
+                STAGING_DIR="${OUTPUT_DIR%/}_staging"
+                log "Config reloaded: interval=${UPLOAD_INTERVAL}s output=$OUTPUT_DIR staging=$STAGING_DIR"
+            fi
 
-        upload_cycle || break
-    done
+            # The cutoff must never skip completed reports: drain once, then stop.
+            if ! upload_window_open; then
+                log "Upload window closed; performing final drain before exit."
+                upload_cycle || break
+            fi
+            upload_cycle || break
+        done
+    else
+        log "Upload window already closed at startup; performing final drain before exit."
+        upload_cycle
+    fi
 
     # ── Exit phase ─────────────────────────────────────────────────────────────
     log "Upload service exiting."

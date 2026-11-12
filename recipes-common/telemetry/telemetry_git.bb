@@ -21,8 +21,8 @@ RDEPENDS:${PN} += "curl cjson glib-2.0 rbus"
 
 #Release date 11th June, 2026
 
-PV = "1.10.4v1"
-SRCREV = "abe1a808cd4309e3c8b7fe8daae270df9f8f141a"
+PV = "1.11.2"
+SRCREV = "192532fc969e9781a8ab4a27b32bc5fb991ec907"
 
 #For Hub4 we are using older T2 release to avoid libucul 7.62.0 dependency added as part of bbappend
 #PV_ = "1.5.1"
