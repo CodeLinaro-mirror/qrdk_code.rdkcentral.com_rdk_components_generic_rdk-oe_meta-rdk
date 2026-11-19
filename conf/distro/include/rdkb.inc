@@ -148,7 +148,7 @@ require conf/distro/include/rdkb_backtrace_log.inc
 DISTRO_FEATURES:append = " heaptrack"
 DISTRO_FEATURES:remove_morty = " heaptrack"
 PREFERRED_VERSION_heaptrack_kirkstone = "1.2.%"
-PREFERRED_VERSION_dnsmasq_kirkstone = "${@'2.83' if d.getVar('MACHINE') in ['dt-gemini7.2-ow', 'xe4-wnc'] else '2.93'}"
+PREFERRED_VERSION_dnsmasq_kirkstone = "${@bb.utils.contains_any('TARGET_CFLAGS', [ '-D_MERCURY_PRODUCT_REQ_' ], '2.83', '2.93', d)}"
 
 DISTRO_FEATURES:remove = "alsa"
 DISTRO_FEATURES:remove = "ext2"

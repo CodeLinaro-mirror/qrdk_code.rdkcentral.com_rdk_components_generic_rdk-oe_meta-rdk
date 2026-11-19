@@ -2,11 +2,10 @@ LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=175792518e4ac015ab6696d16c4f607e"
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 SRC_URI = "git://github.com/rdkcentral/remote_debugger.git;protocol=git;nobranch=1"
-
-# Release version - 1.3.7
-# 29 Sep 2026
-SRCREV = "884d4329164d37dbfbb84808836b4d3482720d2f"
-PV = "1.3.7"
+# Release version - 1.3.9
+# 26 Nov 2026
+SRCREV = "671823319b9b96f8ddcd85ba352c30331612390d"
+PV = "1.3.9"
 S = "${UNPACKDIR}/${PN}-${PV}"
 inherit autotools pkgconfig coverity systemd syslog-ng-config-gen breakpad-logmapper
 DEPENDS = "cjson rdk-logger trower-base64 msgpack-c webconfig-framework rbus libsyswrapper"
