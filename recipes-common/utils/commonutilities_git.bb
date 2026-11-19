@@ -4,10 +4,10 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=24691c8ce48996ecd1102d29eab1216e"
 
 SRC_URI = "git://github.com/rdkcentral/common_utilities.git;protocol=git"
 
-# Release version - 1.6.0
-# 08 Sep 2026
-SRCREV = "7eb71fcdfa267b3c966abc9039751b4b30ff7fee"
-PV = "1.6.0"
+# Release version - 1.6.1
+# 14 Dec 2026
+SRCREV = "688c64e01b1eb58c2b5b685a054448a1696d0972"
+PV = "1.6.1"
 
 DEPENDS +=" cjson curl rdk-logger rdkcertconfig"
 
