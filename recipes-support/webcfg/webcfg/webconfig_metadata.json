@@ -85,6 +85,12 @@
                                   "bitposition": 4,
                                   "support": false,
                                   "version": "1.0"
+                               },
+                               {
+                                  "name": "repurposed2gvap",
+                                  "bitposition": 5,
+                                  "support": false,
+                                  "version": "1.0"
                                }
                             ]
                },
@@ -430,6 +436,12 @@
                                {
                                   "name": "ignitewifi",
                                   "bitposition": 4,
+                                  "support": false,
+                                  "version": "1.0"
+                               },
+                               {
+                                  "name": "repurposed2gvap",
+                                  "bitposition": 5,
                                   "support": false,
                                   "version": "1.0"
                                }
@@ -778,6 +790,12 @@
                                   "bitposition": 4,
                                   "support": false,
                                   "version": "1.0"
+                               },
+                               {
+                                  "name": "repurposed2gvap",
+                                  "bitposition": 5,
+                                  "support": false,
+                                  "version": "1.0"
                                }
                             ]
                },
@@ -1122,6 +1140,12 @@
                                {
                                   "name": "ignitewifi",
                                   "bitposition": 4,
+                                  "support": false,
+                                  "version": "1.0"
+                               },
+                               {
+                                  "name": "repurposed2gvap",
+                                  "bitposition": 5,
                                   "support": false,
                                   "version": "1.0"
                                }
@@ -1470,6 +1494,12 @@
                                   "bitposition": 4,
                                   "support": false,
                                   "version": "1.0"
+                               },
+                               {
+                                  "name": "repurposed2gvap",
+                                  "bitposition": 5,
+                                  "support": false,
+                                  "version": "1.0"
                                }
                             ]
                },
@@ -1815,6 +1845,12 @@
                                   "name": "ignitewifi",
                                   "bitposition": 4,
                                   "support": true,
+                                  "version": "1.0"
+                               },
+                               {
+                                  "name": "repurposed2gvap",
+                                  "bitposition": 5,
+                                  "support": false,
                                   "version": "1.0"
                                }
                             ]
@@ -2168,6 +2204,12 @@
                                   "bitposition": 4,
                                   "support": false,
                                   "version": "1.0"
+                               },
+                               {
+                                  "name": "repurposed2gvap",
+                                  "bitposition": 5,
+                                  "support": false,
+                                  "version": "1.0"
                                }
                             ]
                },
@@ -2512,6 +2554,12 @@
                                {
                                   "name": "ignitewifi",
                                   "bitposition": 4,
+                                  "support": true,
+                                  "version": "1.0"
+                               },
+                               {
+                                  "name": "repurposed2gvap",
+                                  "bitposition": 5,
                                   "support": true,
                                   "version": "1.0"
                                }
@@ -2864,6 +2912,12 @@
                                {
                                   "name": "ignitewifi",
                                   "bitposition": 4,
+                                  "support": true,
+                                  "version": "1.0"
+                               },
+                               {
+                                  "name": "repurposed2gvap",
+                                  "bitposition": 5,
                                   "support": true,
                                   "version": "1.0"
                                }
@@ -3219,6 +3273,12 @@
                                   "bitposition": 4,
                                   "support": true,
                                   "version": "1.0"
+                               },
+                               {
+                                  "name": "repurposed2gvap",
+                                  "bitposition": 5,
+                                  "support": false,
+                                  "version": "1.0"
                                }
                             ]
                },
@@ -3566,6 +3626,12 @@
                                   "bitposition": 4,
                                   "support": true,
                                   "version": "1.0"
+                               },
+                               {
+                                  "name": "repurposed2gvap",
+                                  "bitposition": 5,
+                                  "support": false,
+                                  "version": "1.0"
                                }
                             ]
                },
@@ -3906,6 +3972,12 @@
                           "bitposition": 4,
                           "support": false,
                           "version": "1.0"
+                       },
+                       {
+                          "name": "repurposed2gvap",
+                          "bitposition": 5,
+                          "support": false,
+                          "version": "1.0"
                        }
                     ]
        },
@@ -4244,6 +4316,12 @@
                        {
                           "name": "ignitewifi",
                           "bitposition": 4,
+                          "support": false,
+                          "version": "1.0"
+                       },
+                       {
+                          "name": "repurposed2gvap",
+                          "bitposition": 5,
                           "support": false,
                           "version": "1.0"
                        }
@@ -4592,6 +4670,12 @@
                           "bitposition": 4,
                           "support": false,
                           "version": "1.0"
+                       },
+                       {
+                          "name": "repurposed2gvap",
+                          "bitposition": 5,
+                          "support": false,
+                          "version": "1.0"
                        }
                     ]
        },
@@ -4938,6 +5022,12 @@
                                  "bitposition": 4,
                                  "support": false,
                                  "version": "1.0"
+                              },
+                              {
+                                 "name": "repurposed2gvap",
+                                 "bitposition": 5,
+                                 "support": true,
+                                 "version": "1.0"
                               }
                            ]
               },
@@ -5282,6 +5372,12 @@
                                    {
                                       "name": "ignitewifi",
                                       "bitposition": 4,
+                                      "support": false,
+                                      "version": "1.0"
+                                   },
+                                   {
+                                      "name": "repurposed2gvap",
+                                      "bitposition": 5,
                                       "support": false,
                                       "version": "1.0"
                                    }
@@ -5630,6 +5726,12 @@
                           "bitposition": 4,
                           "support": false,
                           "version": "1.0"
+                       },
+                       {
+                          "name": "repurposed2gvap",
+                          "bitposition": 5,
+                          "support": false,
+                          "version": "1.0"
                        }
                     ]
        },
@@ -5957,6 +6059,12 @@
                                {
                                   "name": "ignitewifi",
                                   "bitposition": 4,
+                                  "support": true,
+                                  "version": "1.0"
+                               },
+                               {
+                                  "name": "repurposed2gvap",
+                                  "bitposition": 5,
                                   "support": true,
                                   "version": "1.0"
                                }
@@ -6311,6 +6419,12 @@
         "bitposition": 4,
         "support": true,
         "version": "1.0"
+      },
+      {
+        "name": "repurposed2gvap",
+        "bitposition": 5,
+        "support": true,
+        "version": "1.0"
       }
     ]
   },
@@ -6661,6 +6775,12 @@
                                {
                                   "name": "ignitewifi",
                                   "bitposition": 4,
+                                  "support": true,
+                                  "version": "1.0"
+                               },
+                               {
+                                  "name": "repurposed2gvap",
+                                  "bitposition": 5,
                                   "support": true,
                                   "version": "1.0"
                                }
@@ -7014,6 +7134,12 @@
                           "name": "ignitewifi",
                           "bitposition": 4,
                           "support": false,
+                          "version": "1.0"
+                       },
+                       {
+                          "name": "repurposed2gvap",
+                          "bitposition": 5,
+                          "support": true,
                           "version": "1.0"
                        }
                     ]
