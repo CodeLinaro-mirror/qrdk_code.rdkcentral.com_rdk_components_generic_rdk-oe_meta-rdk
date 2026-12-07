@@ -4,8 +4,8 @@ LICENSE = "Apache-2.0"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=ed63516ecab9f06e324238dd2b259549"
 
 SRC_URI = "git://github.com/rdkcentral/rbus.git;branch=develop;protocol=https"
-SRCREV = "3ee1b58fd8d1f71b0fa824e55bb5182276f6e59c"
-PV = "2.13.0"
+SRCREV = "5f74c2fbe0019781410be4b1160768adda96d1a4"
+PV = "2.14.0"
 PR = "r0"
 
 S = "${WORKDIR}/git"
