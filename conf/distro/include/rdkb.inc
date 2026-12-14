@@ -58,6 +58,7 @@ PREFERRED_PROVIDER_hal-wifi ?= "hal-wifi-generic"
 PREFERRED_PROVIDER_hal-epon ?= "hal-epon-generic"
 PREFERRED_PROVIDER_hal-firewall ?= "hal-firewall-generic"
 PREFERRED_VERSION_jquery = "3.7.1"
+PREFERRED_VERSION_parodus = "1.0"
 
 PREFERRED_VERSION_libmtp = "1.1.5"
 PREFERRED_VERSION_mosquitto_dunfell = "1.6.%"
@@ -147,7 +148,7 @@ require conf/distro/include/rdkb_backtrace_log.inc
 DISTRO_FEATURES:append = " heaptrack"
 DISTRO_FEATURES:remove_morty = " heaptrack"
 PREFERRED_VERSION_heaptrack_kirkstone = "1.2.%"
-PREFERRED_VERSION_dnsmasq_kirkstone = "${@'2.83' if d.getVar('MACHINE') in ['dt-gemini7.2-ow'] else '2.93'}"
+PREFERRED_VERSION_dnsmasq_kirkstone = "${@'2.83' if d.getVar('MACHINE') in ['dt-gemini7.2-ow', 'xe4-wnc'] else '2.93'}"
 
 DISTRO_FEATURES:remove = "alsa"
 DISTRO_FEATURES:remove = "ext2"
