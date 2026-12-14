@@ -33,6 +33,9 @@ BBMASK .= "|./meta-rdk/recipes-common/rdkversion/"
 # add webconfig-framework.bb to bbmask till such time that it supports Camera devices.
 BBMASK .= "|.meta-rdk/recipes-common/webconfig-framework/webconfig-framework.bb"
 
+# Mask pkcs11 provider for Camera
+BBMASK .= "|.meta-rdk-ext/recipes-connectivity/pkcs11-provider/pkcs11-provider_git.bb"
+
 DISTRO_FEATURES_remove = "zeroconf"
 # For Apparmor
 DISTRO_FEATURES_append = " apparmor"
