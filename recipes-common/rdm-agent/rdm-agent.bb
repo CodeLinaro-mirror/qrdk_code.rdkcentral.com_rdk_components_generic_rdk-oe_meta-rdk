@@ -15,8 +15,8 @@ SRC_URI = "git://github.com/rdkcentral/rdm-agent;protocol=git;nobranch=1;name=rd
 SRC_URI += "file://rdmDebugToolCron.sh"
 
 SRCREV_FORMAT = "rdmagent"
-# Tag 2.3.4 / sept 29 2026
-SRCREV_rdmagent = "c73653ae7e4a1d6ffaf720fd9a19995557c31f16"
+# Tag 2.3.5 / Nov 19 2026
+SRCREV_rdmagent = "aa1e359144bd126409859e3c70c027cf0e956f82"
 
 # Make sure our source directory (for the build) matches the directory structure in the tarball
 S = "${WORKDIR}/git"
